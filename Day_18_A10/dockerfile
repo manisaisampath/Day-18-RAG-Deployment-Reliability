@@ -1,0 +1,35 @@
+
+FROM python:3.11-slim
+
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /app
+
+# Copy dependency files
+COPY Day_18_A10/pyproject.toml Day_18_A10/uv.lock /app/Day_18_A10/
+
+# Install Python dependencies
+WORKDIR /app/Day_18_A10
+RUN uv sync --frozen --no-dev
+
+# Copy RAG application files
+WORKDIR /app
+
+COPY config.py .
+COPY rag_assistant.py .
+COPY rag_ratelimit.py .
+COPY retry_handler.py .
+COPY chroma_db/ ./chroma_db/
+COPY data/ ./data/
+
+# Copy FastAPI application
+COPY Day_18_A10/ /app/Day_18_A10/
+
+WORKDIR /app/Day_18_A10
+
+# Expose FastAPI port
+EXPOSE 8000
+
+# Start FastAPI
+CMD ["uv", "run", "--no-sync", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

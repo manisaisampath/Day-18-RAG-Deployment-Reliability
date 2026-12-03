@@ -1,0 +1,41 @@
+
+name: Day 18 RAG API CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project dependencies
+        working-directory: Day_18_A10
+        run: uv sync --frozen
+
+      - name: Run retry tests
+        run: uv run --project Day_18_A10 python test_retry.py
+
+      - name: Check Python syntax
+        run: |
+          uv run --project Day_18_A10 python -m py_compile \
+            rag_ratelimit.py retry_handler.py \
+            Day_18_A10/main.py
+
+      - name: Build Docker image
+        run: docker build -f Day_18_A10/dockerfile -t day18-rag-api .
